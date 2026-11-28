@@ -2,11 +2,11 @@
 pragma solidity ^0.8.24;
 
 import "forge-std/Script.sol";
-import "../src/QoreProofCustody.sol";
+import "../src/FinalityCustody.sol";
 
 /**
- * @title DeployQoreProof
- * @notice Deployment script for QOREPROOF custody contract on QoreChain.
+ * @title DeployFinality
+ * @notice Deployment script for FINALITY custody contract on QoreChain.
  * 
  * Pre-deployment (via qorechaind or QoreX):
  *   1. Register ML-DSA-87 PQC keys for all 3 attestors
@@ -14,12 +14,12 @@ import "../src/QoreProofCustody.sol";
  *   3. Fund the deployer account with test QOR
  * 
  * Usage:
- *   forge script script/DeployQoreProof.s.sol \
+ *   forge script script/DeployFinality.s.sol \
  *     --rpc-url https://evm-testnet.qore.host \
  *     --private-key 0x... \
  *     --broadcast
  */
-contract DeployQoreProof is Script {
+contract DeployFinality is Script {
     address public owner;
     address public attestor1;
     address public attestor2;
@@ -44,12 +44,12 @@ contract DeployQoreProof is Script {
         pubkeys[2] = new bytes(2592);
 
         // Deploy the custody contract
-        QoreProofCustody custody = new QoreProofCustody(
+        FinalityCustody custody = new FinalityCustody(
             [attestor1, attestor2, attestor3],
             [pubkeys[0], pubkeys[1], pubkeys[2]]
         );
 
-        console.log("Deployed QoreProofCustody at:", address(custody));
+        console.log("Deployed FinalityCustody at:", address(custody));
         console.log("Owner:", owner);
         console.log("Attestor 1:", attestor1);
         console.log("Attestor 2:", attestor2);

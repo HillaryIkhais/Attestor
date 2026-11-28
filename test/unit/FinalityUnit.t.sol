@@ -3,16 +3,16 @@ pragma solidity ^0.8.24;
 
 import "forge-std/Test.sol";
 import "../MockPQCPrecompile.sol";
-import "../../src/QoreProofCustody.sol";
+import "../../src/FinalityCustody.sol";
 
 /**
- * @title QoreProofUnitTests
+ * @title FinalityUnitTests
  * @notice Unit tests for QOREPROOF custody deposit gate.
  * 
  * Etches MockPQCPrecompile at 0x0A01 and 0x0A02 to simulate the
  * QoreChain Diana testnet PQC precompiles during local testing.
  */
-contract QoreProofUnitTests is Test {
+contract FinalityUnitTests is Test {
     address public owner;
     address public attestor1;
     address public attestor2;
@@ -20,7 +20,7 @@ contract QoreProofUnitTests is Test {
     address public customer;
     address public attacker;
 
-    QoreProofCustody public custody;
+    FinalityCustody public custody;
     MockPQCPrecompile public pqcMock;
 
     bytes[3] public attestorPubkeys;
@@ -55,7 +55,7 @@ contract QoreProofUnitTests is Test {
 
         // Deploy custody contract as owner
         vm.prank(owner);
-        custody = new QoreProofCustody(
+        custody = new FinalityCustody(
             [attestor1, attestor2, attestor3],
             [attestorPubkeys[0], attestorPubkeys[1], attestorPubkeys[2]]
         );
@@ -80,8 +80,8 @@ contract QoreProofUnitTests is Test {
 
     // ============ Helper: Build a valid DepositProof ============
 
-    function buildValidProof() internal view returns (QoreProofCustody.DepositProof memory) {
-        return QoreProofCustody.DepositProof({
+    function buildValidProof() internal view returns (FinalityCustody.DepositProof memory) {
+        return FinalityCustody.DepositProof({
             txHash: keccak256("tx-hash-valid-1"),
             recipient: customer,
             amount: 50000 * 10**6, // 50,000 QOR in uqor (6 decimals)
@@ -107,7 +107,7 @@ contract QoreProofUnitTests is Test {
     // ============ Successful Credit ============
 
     function test_verifyAndCreditValidDeposit() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
         vm.prank(owner);
@@ -117,7 +117,7 @@ contract QoreProofUnitTests is Test {
         assertEq(custody.getTotalCredits(), 1);
         assertEq(custody.getTotalRejected(), 0);
 
-        QoreProofCustody.CreditReceipt memory receipt = custody.getReceipt(proof.txHash);
+        FinalityCustody.CreditReceipt memory receipt = custody.getReceipt(proof.txHash);
         assertEq(receipt.receiptId, 1);
         assertEq(receipt.txHash, proof.txHash);
         assertEq(receipt.recipient, customer);
@@ -128,7 +128,7 @@ contract QoreProofUnitTests is Test {
     }
 
     function test_verifyAndCreditWithTwoAttestors() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
         // All signatures invalid
@@ -147,7 +147,7 @@ contract QoreProofUnitTests is Test {
     // ============ Replay Protection ============
 
     function test_rejectDuplicateTransaction() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
         vm.prank(owner);
@@ -165,7 +165,7 @@ contract QoreProofUnitTests is Test {
     // ============ Insufficient Signatures ============
 
     function test_rejectInsufficientSignatures() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
 
         // All signatures invalid
         MockPQCPrecompile(address(0x0A01)).setVerifyResult(false);
@@ -186,7 +186,7 @@ contract QoreProofUnitTests is Test {
     // ============ Invalid Inputs ============
 
     function test_rejectZeroAmount() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         proof.amount = 0;
 
         bytes[3] memory sigs = buildValidSignatures();
@@ -197,7 +197,7 @@ contract QoreProofUnitTests is Test {
     }
 
     function test_rejectZeroRecipient() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         proof.recipient = address(0);
 
         bytes[3] memory sigs = buildValidSignatures();
@@ -208,7 +208,7 @@ contract QoreProofUnitTests is Test {
     }
 
     function test_rejectNonAttestorSignature() public {
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
         // Test that only contract attestors are used:
@@ -275,7 +275,7 @@ contract QoreProofUnitTests is Test {
         custody.pause();
         assertTrue(custody.paused());
 
-        QoreProofCustody.DepositProof memory proof = buildValidProof();
+        FinalityCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
         vm.expectRevert("Contract paused");
@@ -296,8 +296,8 @@ contract QoreProofUnitTests is Test {
     // ============ View Functions ============
 
     function test_getAllReceiptIds() public {
-        QoreProofCustody.DepositProof memory proof1 = buildValidProof();
-        QoreProofCustody.DepositProof memory proof2 = buildValidProof();
+        FinalityCustody.DepositProof memory proof1 = buildValidProof();
+        FinalityCustody.DepositProof memory proof2 = buildValidProof();
         proof2.txHash = keccak256("tx-hash-valid-2");
 
         bytes[3] memory sigs = buildValidSignatures();

@@ -23,7 +23,7 @@ AI agents were used throughout the development lifecycle: specification, smart-c
 
 **Human contribution:** Reviewed and corrected the `verifyAndCredit` logic; added `requirePQCKey` check for attestors; added the `buildCanonicalMessage` function matching the Go service; added `recordRejection` for audit transparency; verified `pqcVerify`/`pqcKeyStatus` precompile addresses; ensured replay protection via `creditedTxHash` mapping.
 
-**AI-generated files:** `src/QoreProofCustody.sol` (initial draft), `src/interfaces/IQorePQC.sol`
+**AI-generated files:** `src/FinalityCustody.sol` (initial draft), `src/interfaces/IQorePQC.sol`
 **Human-modified:** All files substantially revised for security and QoreChain testnet compatibility.
 
 ### Phase 3: Go Service (Off-Chain Verification)
@@ -41,7 +41,7 @@ AI agents were used throughout the development lifecycle: specification, smart-c
 
 **Human contribution:** Designed the adversarial scenarios (forged proof, invalid inclusion, failed execution, wrong reference, replay, single attestor, threshold acceptance, replay consistency); wrote the `MockPQCPrecompile` mock contract; configured `vm.etch` to deploy mocks at `0x0A01`/`0x0A02`; verified all revert conditions match the contract.
 
-**AI-generated files:** `test/unit/QoreProofUnit.t.sol` (initial draft), `test/adversarial/QoreProofAdversarial.t.sol` (initial draft)
+**AI-generated files:** `test/unit/FinalityUnit.t.sol` (initial draft), `test/adversarial/FinalityAdversarial.t.sol` (initial draft)
 **Human-modified:** All files substantially revised; adversarial scenarios are human-designed.
 
 ### Phase 5: Documentation
@@ -64,17 +64,17 @@ AI agents were used throughout the development lifecycle: specification, smart-c
 
 | File | AI-Generated | Human-Written/Revised |
 |------|-------------|----------------------|
-| `src/QoreProofCustody.sol` | Initial draft | Full security review, replay protection, canonical message, PQC integration |
+| `src/FinalityCustody.sol` | Initial draft | Full security review, replay protection, canonical message, PQC integration |
 | `src/interfaces/IQorePQC.sol` | Draft | Verified precompile addresses and signatures |
-| `test/unit/QoreProofUnit.t.sol` | Initial draft | Test design, mock integration, revert condition verification |
-| `test/adversarial/QoreProofAdversarial.t.sol` | Initial draft | All 8 adversarial scenarios designed by human |
+| `test/unit/FinalityUnit.t.sol` | Initial draft | Test design, mock integration, revert condition verification |
+| `test/adversarial/FinalityAdversarial.t.sol` | Initial draft | All 8 adversarial scenarios designed by human |
 | `test/MockPQCPrecompile.sol` | Suggested pattern | Full implementation, `vm.etch` integration |
 | `go/pkg/cometbft/lightclient.go` | Initial draft | Three-claim framework, trust root design, honesty boundary |
 | `go/pkg/proof/verify.go` | Initial draft | VerificationResult struct, BuildCanonicalMessage |
 | `go/pkg/custody/attestation.go` | Draft | Attestation threshold (2-of-3), contract submission |
 | `go/pkg/crypto/pqc.go` | Draft | ML-DSA-87 key sizes, signing/verification wrappers |
 | `go/cmd/verifier/main.go` | Draft | Service entry point, env var configuration |
-| `script/DeployQoreProof.s.sol` | Draft | QoreChain-specific deployment instructions |
+| `script/DeployFinality.s.sol` | Draft | QoreChain-specific deployment instructions |
 | `README.md` | Draft | Technical details, submission checklist, testnet info |
 | `docs/PRD.md` | Initial draft | Scope, requirements, differentiation, honesty boundary |
 | `docs/AGENTS.md` | Template | Project-specific instructions |

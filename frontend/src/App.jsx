@@ -152,8 +152,8 @@ export default function App() {
   }, [contract]);
 
   return (
-    <div className="qoreproof-app">
-      <header className="qoreproof-header">
+    <div className="finality-app">
+      <header className="finality-header">
         <h1>QOREPROOF</h1>
         <p>Post-Quantum Custody Deposit Gate</p>
         <div className="network-badge">
@@ -170,7 +170,7 @@ export default function App() {
       )}
 
       {isConnected && (
-        <div className="qoreproof-content">
+        <div className="finality-content">
           <div className="status-panel">
             <h2>Contract State</h2>
             <p><strong>Total Credits:</strong> {contractState.totalCredits}</p>
