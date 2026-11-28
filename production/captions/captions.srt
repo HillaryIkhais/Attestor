@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:05,000
+An exchange receives a notification from its QoreChain RPC provider: deposit detected.
+
+2
+00:00:05,000 --> 00:00:10,000
+Fifty thousand QOR received. Credit customer.
+
+3
+00:00:10,000 --> 00:00:14,000
+The exchange credits the customer's internal account.
+
+4
+00:00:14,000 --> 00:00:18,000
+But what if the RPC response is fabricated? Compromised? Inconsistent?
+
+5
+00:00:18,000 --> 00:00:22,000
+QoreChain's own light node documentation admits its current approach is not consensus verification.
+
+6
+00:00:22,000 --> 00:00:27,000
+A transaction appearing in an RPC response is not proof the network committed it.
+
+7
+00:00:27,000 --> 00:00:34,000
+FINALITY doesn't credit a deposit because an RPC says it arrived.
+
+8
+00:00:34,000 --> 00:00:41,000
+It independently verifies three claims: the validator-committed block, the transaction's inclusion in that block, and the committed execution result.
+
+9
+00:00:41,000 --> 00:00:47,000
+Two of three independent ML-DSA-87 attestors sign the canonical proof.
+
+10
+00:00:47,000 --> 00:00:52,000
+Then the credit receipt is recorded on-chain via pqcVerify. Replay protected. Final.
+
+11
+00:00:52,000 --> 00:00:56,000
+Here's a legitimate deposit: fifty thousand QOR for customer INV-99412.
+
+12
+00:00:56,000 --> 00:01:02,000
+FINALITY verifies the block commit, validates the Merkle inclusion proof, confirms successful execution against LastResultsHash.
+
+13
+00:01:02,000 --> 00:01:07,000
+Two of three attestors authorize. The credit receipt is recorded. Funds move from pending to credited.
+
+14
+00:01:07,000 --> 00:01:10,000
+A forged RPC response? Rejected.
+
+15
+00:01:10,000 --> 00:01:13,000
+Invalid inclusion proof? Rejected.
+
+16
+00:01:13,000 --> 00:01:16,000
+Failed execution? Rejected.
+
+17
+00:01:16,000 --> 00:01:19,000
+Duplicate transaction? Replay protection stops it.
+
+18
+00:01:19,000 --> 00:01:24,000
+FINALITY. Don't credit what you can't prove.
+
+19
+00:01:24,000 --> 00:01:29,000
+Post-quantum custody deposit gate for QoreChain.
+
+20
+00:01:29,000 --> 00:01:34,000
+Build Before Q-Day. Deadline: December 2.

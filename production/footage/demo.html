@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FINALITY — Custody Deposit Gate</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #05050A;
+      color: #FFFFFF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1E293B;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 900;
+      color: #00F3FF;
+      letter-spacing: -0.02em;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 6px;
+      font-size: 14px;
+      color: #10B981;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #10B981;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .main {
+      flex: 1;
+      padding: 40px 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      overflow-y: auto;
+    }
+    .panel {
+      background: #0F172A;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .panel h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: #FFFFFF;
+    }
+    .verification-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .verify-card {
+      background: #0B0E16;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    .verify-card.active {
+      border-color: #00F3FF;
+      background: rgba(0, 243, 255, 0.05);
+    }
+    .verify-card.success {
+      border-color: #10B981;
+      background: rgba(16, 185, 129, 0.05);
+    }
+    .verify-card.rejected {
+      border-color: #EF4444;
+      background: rgba(239, 68, 68, 0.05);
+    }
+    .verify-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      color: #94A3B8;
+    }
+    .verify-card p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #CBD5E1;
+    }
+    .step-number {
+      font-size: 32px;
+      font-weight: 900;
+      color: #00F3FF;
+      margin-bottom: 8px;
+    }
+    .deposit-info {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid #334155;
+    }
+    .deposit-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #1E293B;
+      font-size: 14px;
+    }
+    .deposit-row:last-child { border-bottom: none; }
+    .deposit-row .label { color: #94A3B8; }
+    .deposit-row .value { color: #FFFFFF; font-weight: 600; }
+    .btn {
+      background: #00F3FF;
+      color: #05050A;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { background: #00D4CC; transform: translateY(-1px); }
+    .btn:disabled { background: #334155; color: #64748B; cursor: not-allowed; }
+    .btn.secondary {
+      background: transparent;
+      color: #94A3B8;
+      border: 1px solid #334155;
+    }
+    .attestors {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+    .attestor {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3px solid #334155;
+      background: #0B0E16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      color: #94A3B8;
+      transition: all 0.3s ease;
+    }
+    .attestor.verified {
+      border-color: #10B981;
+      color: #10B981;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+    }
+    .rejection-panel {
+      grid-column: 1 / -1;
+      margin-top: 24px;
+    }
+    .rejection-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .rejection-item {
+      background: #0B0E16;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .rejection-item .icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+    }
+    .rejection-item .icon.reject { background: #EF4444; color: #FFFFFF; }
+    .rejection-item .icon.reject { background: #EF4444; color: #FFFFFF; }
+    .rejection-item .text { flex: 1; font-size: 13px; color: #CBD5E1; }
+    .rejection-item .status {
+      font-size: 12px;
+      font-weight: 700;
+      color: #EF4444;
+      text-transform: uppercase;
+    }
+    .terminal {
+      background: #000000;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #00F3FF;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 16px;
+    }
+    .terminal .line { margin: 4px 0; }
+    .terminal .line.ok { color: #10B981; }
+    .terminal .line.err { color: #EF4444; }
+    .terminal .line.info { color: #94A3B8; }
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: #00F3FF;
+      animation: blink 1s infinite;
+      margin-left: 4px;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    .overlay-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: 900;
+      color: #00F3FF;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .overlay-text.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">FINALITY</div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      Verified &middot; Chain ID: 9800
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <h2>Pending Deposit</h2>
+      <div class="verification-grid">
+        <div class="verify-card active" id="card1">
+          <div class="step-number">1</div>
+          <h3>Block Commit</h3>
+          <p>Validator signatures vs pinned trust root</p>
+        </div>
+        <div class="verify-card" id="card2">
+          <div class="step-number">2</div>
+          <h3>Inclusion Proof</h3>
+          <p>Merkle proof vs DataHash</p>
+        </div>
+        <div class="verify-card" id="card3">
+          <div class="step-number">3</div>
+          <h3>Execution Result</h3>
+          <p>LastResultsHash in next block</p>
+        </div>
+      </div>
+
+      <div class="deposit-info">
+        <div class="deposit-row">
+          <span class="label">Transaction Hash</span>
+          <span class="value">0x7a3f...9c1e</span>
+        </div>
+        <div class="deposit-row">
+          <span class="label">Recipient</span>
+          <span class="value">0x8Dc3...b0f0</span>
+        </div>
+        <div class="deposit-row">
+          <span class="label">Amount</span>
+          <span class="value">50,000 QOR</span>
+        </div>
+        <div class="deposit-row">
+          <span class="label">Customer Reference</span>
+          <span class="value">INV-99412</span>
+        </div>
+        <div class="deposit-row">
+          <span class="label">Block Height</span>
+          <span class="value">10,896,951</span>
+        </div>
+      </div>
+
+      <button class="btn" id="verifyBtn">Verify Deposit</button>
+    </div>
+
+    <div class="panel">
+      <h2>Attestor Signatures</h2>
+      <div class="attestors">
+        <div class="attestor" id="att1">A</div>
+        <div class="attestor" id="att2">B</div>
+        <div class="attestor" id="att3">C</div>
+      </div>
+      <div style="margin-top: 16px; font-size: 13px; color: #94A3B8; text-align: center;">
+        2-of-3 ML-DSA-87 attestors required
+      </div>
+
+      <div class="terminal" id="terminal">
+        <div class="line info">Waiting for verification&hellip;<span class="cursor"></span></div>
+      </div>
+
+      <button class="btn secondary" id="resetBtn" style="margin-top: 16px;">Reset</button>
+    </div>
+
+    <div class="panel rejection-panel">
+      <h2>Rejection Scenarios</h2>
+      <div class="rejection-grid">
+        <div class="rejection-item">
+          <div class="icon reject">X</div>
+          <div>
+            <div class="text">Forged RPC response</div>
+            <div class="status">REJECTED</div>
+          </div>
+        </div>
+        <div class="rejection-item">
+          <div class="icon reject">X</div>
+          <div>
+            <div class="text">Invalid inclusion proof</div>
+            <div class="status">REJECTED</div>
+          </div>
+        </div>
+        <div class="rejection-item">
+          <div class="icon reject">X</div>
+          <div>
+            <div class="text">Failed execution result</div>
+            <div class="status">REJECTED</div>
+          </div>
+        </div>
+        <div class="rejection-item">
+          <div class="icon reject">X</div>
+          <div>
+            <div class="text">Duplicate transaction</div>
+            <div class="status">REJECTED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-text" id="overlay">VERIFIED</div>
+
+  <script>
+    const verifyBtn = document.getElementById('verifyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const terminal = document.getElementById('terminal');
+    const cards = [document.getElementById('card1'), document.getElementById('card2'), document.getElementById('card3')];
+    const atts = [document.getElementById('att1'), document.getElementById('att2'), document.getElementById('att3')];
+    const overlay = document.getElementById('overlay');
+
+    let terminalLines = [
+      'Waiting for verification&hellip;',
+      '',
+      '[1/3] Checking block commit&hellip;',
+      '[2/3] Validating Merkle inclusion proof&hellip;',
+      '[3/3] Confirming execution result against LastResultsHash&hellip;',
+      '',
+      'All three claims verified successfully.',
+      '',
+      '[1/3] Attestor A signing canonical proof&hellip;',
+      '[2/3] Attestor B signing canonical proof&hellip;',
+      '2-of-3 threshold reached.',
+      '',
+      'Submitting credit receipt to QoreProofCustody contract&hellip;',
+      'Transaction: 0x7a3f9c1e4b2a8d6f',
+      'Receipt recorded. Credit finalized.',
+    ];
+
+    let lineIndex = 0;
+    let cardIndex = 0;
+    let attIndex = 0;
+
+    function addTerminalLine(text, className = '') {
+      const div = document.createElement('div');
+      div.className = 'line ' + className;
+      div.innerHTML = text;
+      terminal.appendChild(div);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    verifyBtn.addEventListener('click', async () => {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = 'Verifying&hellip;';
+
+      // Card 1
+      await new Promise(r => setTimeout(r, 600));
+      cards[0].classList.add('success');
+      cards[0].querySelector('.step-number').textContent = '✓';
+      addTerminalLine('[1/3] Block commit verified.', 'ok');
+
+      // Card 2
+      await new Promise(r => setTimeout(r, 800));
+      cards[1].classList.add('active');
+      await new Promise(r => setTimeout(r, 400));
+      cards[1].classList.add('success');
+      cards[1].querySelector('.step-number').textContent = '✓';
+      addTerminalLine('[2/3] Merkle inclusion proof valid.', 'ok');
+
+      // Card 3
+      await new Promise(r => setTimeout(r, 800));
+      cards[2].classList.add('active');
+      await new Promise(r => setTimeout(r, 400));
+      cards[2].classList.add('success');
+      cards[2].querySelector('.step-number').textContent = '✓';
+      addTerminalLine('[3/3] Execution result matches LastResultsHash.', 'ok');
+
+      // Attestors
+      await new Promise(r => setTimeout(r, 600));
+      atts[0].classList.add('verified');
+      addTerminalLine('Attestor A signed canonical proof.', 'ok');
+
+      await new Promise(r => setTimeout(r, 700));
+      atts[1].classList.add('verified');
+      addTerminalLine('Attestor B signed canonical proof.', 'ok');
+
+      await new Promise(r => setTimeout(r, 400));
+      overlay.classList.add('visible');
+      overlay.textContent = 'VERIFIED';
+
+      await new Promise(r => setTimeout(r, 800));
+      addTerminalLine('Credit receipt recorded on-chain.', 'ok');
+      addTerminalLine('Replay protection: active.', 'ok');
+      addTerminalLine('Status: FINAL', 'ok');
+
+      verifyBtn.textContent = 'Verified';
+    });
+
+    resetBtn.addEventListener('click', () => {
+      location.reload();
+    });
+  </script>
+</body>
+</html>
