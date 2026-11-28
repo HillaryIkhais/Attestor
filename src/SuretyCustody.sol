@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 import "./interfaces/IQorePQC.sol";
 
 /**
- * @title FinalityCustody
+ * @title SuretyCustody
  * @notice Post-quantum custody deposit gate for exchanges and custodians.
  *
  * QOREPROOF does not credit a deposit because an RPC says it arrived. It
@@ -28,7 +28,7 @@ import "./interfaces/IQorePQC.sol";
  * Honesty boundary: QoreChain consensus keys are Ed25519 today; ML-DSA-87
  * protects the custody credit decision and receipt, not the consensus layer.
  */
-contract FinalityCustody {
+contract SuretyCustody {
     // ============ State ============
 
     uint256 public constant REQUIRED_ATTESTORS = 2;

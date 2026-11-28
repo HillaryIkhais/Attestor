@@ -66,7 +66,7 @@ A transaction appearing in an RPC response is **not** proof the network committe
 
 **Honesty boundary:** QoreChain consensus keys are Ed25519 today; its ML-DSA-87 checkpoint light-client protocol is not supported by either live network. QOREPROOF uses today's standard CometBFT light-client verification for consensus, while protecting its own attestor identities and credit authorization with ML-DSA-87. It does **not** claim to have made QoreChain consensus post-quantum.
 
-## Smart Contract: `FinalityCustody`
+## Smart Contract: `SuretyCustody`
 
 **Deployed on QoreChain Diana testnet (chain ID 9800).**
 
@@ -80,16 +80,16 @@ Key functions:
 ## Repository Structure
 
 ```
-finality/
+surety/
 ├── src/
-│   ├── FinalityCustody.sol      # Main custody contract
+│   ├── SuretyCustody.sol      # Main custody contract
 │   └── interfaces/
 │       └── IQorePQC.sol          # QoreChain PQC precompile interfaces
 ├── script/
-│   └── DeployFinality.s.sol     # Deployment script
+│   └── DeploySurety.s.sol     # Deployment script
 ├── test/
-│   ├── unit/FinalityUnit.t.sol         # Happy-path tests
-│   └── adversarial/FinalityAdversarial.t.sol  # 8 security property tests
+│   ├── unit/SuretyUnit.t.sol         # Happy-path tests
+│   └── adversarial/SuretyAdversarial.t.sol  # 8 security property tests
 ├── go/
 │   ├── go.mod
 │   ├── cmd/verifier/main.go      # Go service entry point
@@ -115,8 +115,8 @@ Run Foundry tests:
 forge test
 ```
 
-- `test/unit/FinalityUnit.t.sol` — Happy-path workflow tests
-- `test/adversarial/FinalityAdversarial.t.sol` — 8 adversarial security property tests
+- `test/unit/SuretyUnit.t.sol` — Happy-path workflow tests
+- `test/adversarial/SuretyAdversarial.t.sol` — 8 adversarial security property tests
 
 ## Deployment
 
@@ -126,7 +126,7 @@ Pre-deployment (via `qorechaind` or QoreX):
 3. Fund the deployer account with test QOR
 
 ```bash
-forge script script/DeployFinality.s.sol \
+forge script script/DeploySurety.s.sol \
   --rpc-url https://evm-testnet.qore.host \
   --private-key 0xYOUR_PRIVATE_KEY \
   --broadcast

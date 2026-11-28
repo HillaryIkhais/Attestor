@@ -1,7 +1,7 @@
 import {makeProject} from '@motion-canvas/core';
 
-import finality from './scenes/finality?scene';
+import surety from './scenes/surety?scene';
 
 export default makeProject({
-  scenes: [finality],
+  scenes: [surety],
 });

@@ -3,10 +3,10 @@ pragma solidity ^0.8.24;
 
 import "forge-std/Test.sol";
 import "../MockPQCPrecompile.sol";
-import "../../src/FinalityCustody.sol";
+import "../../src/SuretyCustody.sol";
 
 /**
- * @title FinalityAdversarialTests
+ * @title SuretyAdversarialTests
  * @notice Adversarial tests for QOREPROOF custody deposit gate.
  * 
  * These tests demonstrate the 8 security properties:
@@ -23,7 +23,7 @@ import "../../src/FinalityCustody.sol";
  * and replay protection. CometBFT light-client verification happens
  * off-chain in the Go service; this contract enforces the credit gate.
  */
-contract FinalityAdversarialTests is Test {
+contract SuretyAdversarialTests is Test {
     address public owner;
     address public attestor1;
     address public attestor2;
@@ -31,7 +31,7 @@ contract FinalityAdversarialTests is Test {
     address public customer;
     address public attacker;
 
-    FinalityCustody public custody;
+    SuretyCustody public custody;
     MockPQCPrecompile public pqcMock;
 
     function setUp() public {
@@ -63,7 +63,7 @@ contract FinalityAdversarialTests is Test {
 
         // Deploy custody contract as owner
         vm.prank(owner);
-        custody = new FinalityCustody(
+        custody = new SuretyCustody(
             [attestor1, attestor2, attestor3],
             [pubkeys[0], pubkeys[1], pubkeys[2]]
         );
@@ -75,8 +75,8 @@ contract FinalityAdversarialTests is Test {
         bytes32 txHash,
         bool executionSuccessful,
         bytes32 customerRef
-    ) internal view returns (FinalityCustody.DepositProof memory) {
-        return FinalityCustody.DepositProof({
+    ) internal view returns (SuretyCustody.DepositProof memory) {
+        return SuretyCustody.DepositProof({
             txHash: txHash,
             recipient: customer,
             amount: 50000 * 10**6,
@@ -102,7 +102,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 1: Forged RPC transaction/block → Rejected ============
 
     function test_rejectForgedProofInvalidSignatures() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("forged-tx"),
             true,
             keccak256("customer-ref")
@@ -124,7 +124,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 2: Invalid transaction inclusion proof → Rejected ============
 
     function test_rejectInvalidInclusionProof() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("bad-inclusion-tx"),
             true,
             keccak256("customer-ref")
@@ -145,7 +145,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 3: Failed execution result → Rejected ============
 
     function test_rejectFailedExecutionResult() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("failed-exec-tx"),
             false,
             keccak256("customer-ref")
@@ -166,7 +166,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 4: Wrong customer reference → Rejected ============
 
     function test_rejectWrongCustomerReference() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("wrong-ref-tx"),
             true,
             keccak256("wrong-customer-ref")
@@ -188,7 +188,7 @@ contract FinalityAdversarialTests is Test {
 
     function test_rejectDuplicateTransaction() public {
         bytes32 txHash = keccak256("duplicate-tx");
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             txHash,
             true,
             keccak256("customer-ref")
@@ -210,7 +210,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 6: One compromised attestor → Cannot authorize ============
 
     function test_rejectWithOnlyOneValidAttestor() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("single-attestor-tx"),
             true,
             keccak256("customer-ref")
@@ -234,7 +234,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Property 7: Two valid attestors and valid deposit → Recorded ============
 
     function test_acceptWithAllValidAttestors() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("valid-tx-7"),
             true,
             keccak256("customer-ref-7")
@@ -247,7 +247,7 @@ contract FinalityAdversarialTests is Test {
         assertTrue(custody.isCredited(proof.txHash));
         assertEq(custody.getTotalCredits(), 1);
 
-        FinalityCustody.CreditReceipt memory receipt = custody.getReceipt(proof.txHash);
+        SuretyCustody.CreditReceipt memory receipt = custody.getReceipt(proof.txHash);
         assertTrue(receipt.valid);
         assertEq(receipt.recipient, customer);
         assertEq(receipt.amount, proof.amount);
@@ -258,7 +258,7 @@ contract FinalityAdversarialTests is Test {
 
     function test_replaySameProofBundle() public {
         bytes32 txHash = keccak256("replay-tx");
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             txHash,
             true,
             keccak256("customer-ref")
@@ -280,7 +280,7 @@ contract FinalityAdversarialTests is Test {
     // ============ Access Control ============
 
     function test_attackerCannotVerifyAndCredit() public {
-        FinalityCustody.DepositProof memory proof = buildProof(
+        SuretyCustody.DepositProof memory proof = buildProof(
             keccak256("attacker-tx"),
             true,
             keccak256("customer-ref")

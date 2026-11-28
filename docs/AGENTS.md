@@ -24,11 +24,11 @@ QOREPROOF is a post-quantum custody deposit gate for exchanges. It independently
 
 | File | Purpose |
 |------|---------|
-| `src/FinalityCustody.sol` | Main custody contract (verifyAndCredit, replay protection, attestor mgmt) |
+| `src/SuretyCustody.sol` | Main custody contract (verifyAndCredit, replay protection, attestor mgmt) |
 | `src/interfaces/IQorePQC.sol` | QoreChain PQC precompile Solidity interfaces |
-| `script/DeployFinality.s.sol` | Deployment script |
-| `test/unit/FinalityUnit.t.sol` | Happy-path workflow tests |
-| `test/adversarial/FinalityAdversarial.t.sol` | 8 security property tests |
+| `script/DeploySurety.s.sol` | Deployment script |
+| `test/unit/SuretyUnit.t.sol` | Happy-path workflow tests |
+| `test/adversarial/SuretyAdversarial.t.sol` | 8 security property tests |
 | `test/MockPQCPrecompile.sol` | Mock PQC precompiles etched at 0x0A01/0x0A02 |
 | `go/pkg/cometbft/lightclient.go` | CometBFT light-client block verification |
 | `go/pkg/proof/verify.go` | Inclusion proof + execution result verification |
@@ -36,7 +36,7 @@ QOREPROOF is a post-quantum custody deposit gate for exchanges. It independently
 | `go/pkg/crypto/pqc.go` | ML-DSA-87 signing helpers |
 | `go/cmd/verifier/main.go` | Go service entry point |
 
-## Contract: FinalityCustody
+## Contract: SuretyCustody
 
 ### State Machine
 No complex phase — single `verifyAndCredit` gate with replay protection.
@@ -77,8 +77,8 @@ forge test
 
 Run specific file:
 ```bash
-forge test test/unit/FinalityUnit.t.sol -vv
-forge test test/adversarial/FinalityAdversarial.t.sol -vv
+forge test test/unit/SuretyUnit.t.sol -vv
+forge test test/adversarial/SuretyAdversarial.t.sol -vv
 ```
 
 ### Mock PQC Precompiles (Local Testing)

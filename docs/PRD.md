@@ -26,7 +26,7 @@ A post-quantum custody deposit gate that independently verifies deposits before 
 | 6 | Issue receipt | 2-of-3 ML-DSA-87 attestor signatures on canonical proof |
 | 7 | Record credit | EVM contract: `pqcVerify` + replay protection + receipt storage |
 
-## 4. Smart Contract: `FinalityCustody`
+## 4. Smart Contract: `SuretyCustody`
 
 ### State
 - 3 attestor addresses with ML-DSA-87 public keys

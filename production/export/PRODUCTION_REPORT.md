@@ -65,7 +65,7 @@ Two of three ML-DSA-87 attestors sign the canonical proof, and the credit receip
 | `production/export/captions.srt` | Synchronized subtitles (20 entries) |
 | `production/scripts/voiceover-script.md` | Complete narration script |
 | `production/storyboard/CONCEPT.md` | Creative concept and scene-by-scene storyboard |
-| `production/motion-graphics/finality-motion/` | Motion Canvas source project |
+| `production/motion-graphics/surety-motion/` | Motion Canvas source project |
 | `production/footage/demo.html` | Interactive demo page (screen recording source) |
 | `production/footage/presentation.html` | Animated presentation (screen recording source) |
 
