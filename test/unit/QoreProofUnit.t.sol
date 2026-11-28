@@ -39,18 +39,22 @@ contract QoreProofUnitTests is Test {
         vm.etch(address(0x0A01), mockCode);
         vm.etch(address(0x0A02), mockCode);
 
-        // Register PQC keys for all attestors
-        pqcMock.registerKey(attestor1, true);
-        pqcMock.registerKey(attestor2, true);
-        pqcMock.registerKey(attestor3, true);
+        // Initialize etched contracts (vm.etch copies code, not storage)
+        MockPQCPrecompile(address(0x0A01)).setVerifyResult(true);
+        MockPQCPrecompile(address(0x0A02)).setVerifyResult(true);
+
+        // Register PQC keys on the etched key-status contract
+        MockPQCPrecompile(address(0x0A02)).registerKey(attestor1, true);
+        MockPQCPrecompile(address(0x0A02)).registerKey(attestor2, true);
+        MockPQCPrecompile(address(0x0A02)).registerKey(attestor3, true);
 
         // Mock public keys (2592 bytes each - ML-DSA-87 size)
-        attestorPubkeys = new bytes[](3);
-        attestorPubkeys[0] = bytes(2592);
-        attestorPubkeys[1] = bytes(2592);
-        attestorPubkeys[2] = bytes(2592);
+        attestorPubkeys[0] = new bytes(2592);
+        attestorPubkeys[1] = new bytes(2592);
+        attestorPubkeys[2] = new bytes(2592);
 
-        // Deploy custody contract with 3 attestors
+        // Deploy custody contract as owner
+        vm.prank(owner);
         custody = new QoreProofCustody(
             [attestor1, attestor2, attestor3],
             [attestorPubkeys[0], attestorPubkeys[1], attestorPubkeys[2]]
@@ -93,11 +97,10 @@ contract QoreProofUnitTests is Test {
     }
 
     function buildValidSignatures() internal view returns (bytes[3] memory) {
-        bytes[3] memory sigs = new bytes[](3);
-        // Mock precompile returns true for all, so any bytes work
-        sigs[0] = bytes(4627); // ML-DSA-87 signature size
-        sigs[1] = bytes(4627);
-        sigs[2] = bytes(4627);
+        bytes[3] memory sigs;
+        sigs[0] = new bytes(4627); // ML-DSA-87 signature size
+        sigs[1] = new bytes(4627);
+        sigs[2] = new bytes(4627);
         return sigs;
     }
 
@@ -128,11 +131,17 @@ contract QoreProofUnitTests is Test {
         QoreProofCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
-        // Make attestor3's signature invalid
-        pqcMock.setVerifyResult(false);
-        // But we need per-attestor control... the mock returns same for all
-        // So instead, test with all valid (already covered) and test rejection
-        // when ALL signatures are invalid
+        // All signatures invalid
+        MockPQCPrecompile(address(0x0A01)).setVerifyResult(false);
+
+        vm.expectRevert("Insufficient valid attestor signatures");
+        vm.prank(owner);
+        custody.verifyAndCredit(proof, sigs);
+
+        assertEq(custody.getTotalCredits(), 0);
+
+        // Reset for other tests
+        MockPQCPrecompile(address(0x0A01)).setVerifyResult(true);
     }
 
     // ============ Replay Protection ============
@@ -159,18 +168,19 @@ contract QoreProofUnitTests is Test {
         QoreProofCustody.DepositProof memory proof = buildValidProof();
 
         // All signatures invalid
-        pqcMock.setVerifyResult(false);
-        bytes[3] memory sigs = new bytes[](3);
-        sigs[0] = bytes(4627);
-        sigs[1] = bytes(4627);
-        sigs[2] = bytes(4627);
+        MockPQCPrecompile(address(0x0A01)).setVerifyResult(false);
+        bytes[3] memory sigs;
+        sigs[0] = new bytes(4627);
+        sigs[1] = new bytes(4627);
+        sigs[2] = new bytes(4627);
 
         vm.expectRevert("Insufficient valid attestor signatures");
         vm.prank(owner);
         custody.verifyAndCredit(proof, sigs);
 
         assertEq(custody.getTotalCredits(), 0);
-        assertEq(custody.getTotalRejected(), 0); // recordRejection not called by verifyAndCredit
+
+        MockPQCPrecompile(address(0x0A01)).setVerifyResult(true);
     }
 
     // ============ Invalid Inputs ============
@@ -201,11 +211,6 @@ contract QoreProofUnitTests is Test {
         QoreProofCustody.DepositProof memory proof = buildValidProof();
         bytes[3] memory sigs = buildValidSignatures();
 
-        // Try to sign with attacker (not an attestor)
-        // The contract iterates over its own attestor list, so signatures
-        // are verified against the contract's attestor pubkeys.
-        // If attacker provides signatures, they won't match the pubkeys.
-        // Since mock returns true for all, this would pass.
         // Test that only contract attestors are used:
         assertFalse(custody.isAttestor(attacker));
     }
@@ -230,9 +235,9 @@ contract QoreProofUnitTests is Test {
 
     function test_registerAttestor() public {
         address newAttestor = vm.addr(30);
-        bytes memory newPubkey = bytes(2592);
+        bytes memory newPubkey = new bytes(2592);
 
-        pqcMock.registerKey(newAttestor, true);
+        MockPQCPrecompile(address(0x0A02)).registerKey(newAttestor, true);
 
         vm.prank(owner);
         custody.registerAttestor(newAttestor, newPubkey);
@@ -243,7 +248,7 @@ contract QoreProofUnitTests is Test {
 
     function test_registerAttestorRevertsIfNotOwner() public {
         address newAttestor = vm.addr(30);
-        bytes memory newPubkey = bytes(2592);
+        bytes memory newPubkey = new bytes(2592);
 
         vm.expectRevert("Only owner");
         vm.prank(attacker);

@@ -45,7 +45,7 @@ contract MockPQCPrecompile is IQorePQC {
         bytes calldata pubkey,
         bytes calldata signature,
         bytes calldata message
-    ) external view override returns (bool valid) {
+    ) external override returns (bool valid) {
         lastCaller = msg.sender;
         lastMessageHash = keccak256(message);
         verifyCallCount++;

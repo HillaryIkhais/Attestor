@@ -45,7 +45,7 @@ contract QoreProofCustody {
     // Replay protection: credited transaction hashes
     mapping(bytes32 => bool) public creditedTxHash;
     mapping(bytes32 => CreditReceipt) public receipts;
-    bytes32[] public receiptIds;
+    uint256[] public receiptIds;
 
     // Counters
     uint256 public totalCredits;
@@ -95,7 +95,7 @@ contract QoreProofCustody {
     event CreditVerified(
         uint256 indexed receiptId,
         bytes32 indexed txHash,
-        address indexed recipient,
+        address recipient,
         uint256 amount,
         bytes32 indexed customerRef
     );
@@ -180,9 +180,9 @@ contract QoreProofCustody {
      */
     function verifyPQCSignature(
         address attestor,
-        bytes calldata signature,
-        bytes calldata message
-    ) internal view returns (bool) {
+        bytes memory signature,
+        bytes memory message
+    ) internal returns (bool) {
         require(isAttestor[attestor], "Not an attestor");
         require(attestorPubkeys[attestor].length > 0, "Attestor has no registered pubkey");
 

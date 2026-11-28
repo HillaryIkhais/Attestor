@@ -25,11 +25,7 @@ contract DeployQoreProof is Script {
     address public attestor2;
     address public attestor3;
 
-    bytes[3] public attestorPubkeys;
-
     function run() external {
-        vm.loadBroadcast();
-
         owner = vm.envAddress("OWNER");
         attestor1 = vm.envAddress("ATTESTOR1");
         attestor2 = vm.envAddress("ATTESTOR2");
@@ -42,18 +38,16 @@ contract DeployQoreProof is Script {
 
         // ML-DSA-87 public keys are 2592 bytes each
         // These are placeholders — replace with actual registered keys
-        attestorPubkeys = new bytes[](3);
-        attestorPubkeys[0] = bytes(2592);
-        attestorPubkeys[1] = bytes(2592);
-        attestorPubkeys[2] = bytes(2592);
+        bytes[3] memory pubkeys;
+        pubkeys[0] = new bytes(2592);
+        pubkeys[1] = new bytes(2592);
+        pubkeys[2] = new bytes(2592);
 
         // Deploy the custody contract
         QoreProofCustody custody = new QoreProofCustody(
             [attestor1, attestor2, attestor3],
-            [attestorPubkeys[0], attestorPubkeys[1], attestorPubkeys[2]]
+            [pubkeys[0], pubkeys[1], pubkeys[2]]
         );
-
-        broadcast(custody);
 
         console.log("Deployed QoreProofCustody at:", address(custody));
         console.log("Owner:", owner);

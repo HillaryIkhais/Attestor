@@ -22,7 +22,7 @@ interface IQorePQC {
         bytes calldata pubkey,
         bytes calldata signature,
         bytes calldata message
-    ) external view returns (bool valid);
+    ) external returns (bool valid);
 
     /// @notice Check if an account has a registered PQC public key
     /// @param account The Ethereum-style address to check
