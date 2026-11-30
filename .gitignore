@@ -1,25 +1,30 @@
-# Compiler files
+# Compiler artifacts
 cache/
 out/
+lib/
 
-# Commonly ignored directories
-.logs/
-.ignore/
+# Node modules
+**/node_modules/
 
-# Ignores development broadcast logs
-!/broadcast
-/broadcast/*/31337/
-/broadcast/**/dry-run/
+# Frontend build
+frontend/dist/
+frontend/.vite/
 
-# Dotenv file
+# Broadcast artifacts
+broadcast/
+
+# Motion graphics build
+production/motion-graphics/surety-motion/dist/
+production/motion-graphics/surety-motion/.vite/
+
+# Go build
+go/
+
+# Env files
 .env
 .env.*
 !.env.example
 
-# Go
-go/
-
-# Node modules
-frontend/node_modules/
-frontend/dist/
-frontend/.vite/
+# Logs
+.logs/
+.ignore/
