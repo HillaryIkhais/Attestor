@@ -4,10 +4,10 @@ pragma solidity ^0.8.24;
 import "./interfaces/IQorePQC.sol";
 
 /**
- * @title SuretyCustody
+ * @title AttestorCustody
  * @notice Post-quantum custody deposit gate for exchanges and custodians.
  *
- * QOREPROOF does not credit a deposit because an RPC says it arrived. It
+ * Attestor does not credit a deposit because an RPC says it arrived. It
  * credits a deposit only after independent verification of:
  *   1. The validator-committed block (CometBFT light-client check, off-chain)
  *   2. Transaction inclusion in that block (Merkle proof against DataHash)
@@ -28,7 +28,7 @@ import "./interfaces/IQorePQC.sol";
  * Honesty boundary: QoreChain consensus keys are Ed25519 today; ML-DSA-87
  * protects the custody credit decision and receipt, not the consensus layer.
  */
-contract SuretyCustody {
+contract AttestorCustody {
     // ============ State ============
 
     uint256 public constant REQUIRED_ATTESTORS = 2;
@@ -99,12 +99,7 @@ contract SuretyCustody {
         uint256 amount,
         bytes32 indexed customerRef
     );
-    event CreditRejected(
-        bytes32 indexed txHash,
-        address indexed recipient,
-        uint256 amount,
-        string reason
-    );
+    event CreditRejected(bytes32 indexed txHash, address indexed recipient, uint256 amount, string reason);
     event AttestorRegistered(address indexed attestor, bytes pubkey);
     event AttestorRevoked(address indexed attestor);
     event Paused(address indexed by);
@@ -169,8 +164,7 @@ contract SuretyCustody {
      * @notice Check that an account has a registered ML-DSA-87 key.
      */
     function requirePQCKey(address account) internal view {
-        (bool registered, uint8 algorithmId, , bool possessionProven) =
-            IQorePQC(address(0x0A02)).pqcKeyStatus(account);
+        (bool registered, uint8 algorithmId,, bool possessionProven) = IQorePQC(address(0x0A02)).pqcKeyStatus(account);
         require(registered, "Account must have a registered PQC key");
         require(algorithmId == 1, "PQC key must be ML-DSA-87");
     }
@@ -178,19 +172,14 @@ contract SuretyCustody {
     /**
      * @notice Verify an ML-DSA-87 signature using the PQC Verify precompile.
      */
-    function verifyPQCSignature(
-        address attestor,
-        bytes memory signature,
-        bytes memory message
-    ) internal returns (bool) {
+    function verifyPQCSignature(address attestor, bytes memory signature, bytes memory message)
+        internal
+        returns (bool)
+    {
         require(isAttestor[attestor], "Not an attestor");
         require(attestorPubkeys[attestor].length > 0, "Attestor has no registered pubkey");
 
-        bool valid = IQorePQC(address(0x0A01)).pqcVerify(
-            attestorPubkeys[attestor],
-            signature,
-            message
-        );
+        bool valid = IQorePQC(address(0x0A01)).pqcVerify(attestorPubkeys[attestor], signature, message);
         emit PQCVerificationUsed(attestor, valid);
         return valid;
     }
@@ -199,9 +188,7 @@ contract SuretyCustody {
      * @notice Build the canonical message that attestors sign.
      * Includes all fields that define a unique, verifiable deposit.
      */
-    function buildCanonicalMessage(
-        DepositProof calldata proof
-    ) internal pure returns (bytes memory) {
+    function buildCanonicalMessage(DepositProof calldata proof) internal pure returns (bytes memory) {
         return abi.encode(
             proof.txHash,
             proof.recipient,
@@ -234,11 +221,16 @@ contract SuretyCustody {
     function verifyAndCredit(
         DepositProof calldata proof,
         bytes[3] calldata signatures // One per attestor, in attestor order
-    ) external whenNotPaused notReentrant {
+    )
+        external
+        whenNotPaused
+        notReentrant
+    {
         require(signatures.length == 3, "Must provide 3 signatures");
         require(!creditedTxHash[proof.txHash], "Transaction already credited");
         require(proof.amount > 0, "Amount must be non-zero");
         require(proof.recipient != address(0), "Invalid recipient");
+        require(proof.executionSuccessful, "Execution must be successful");
 
         // Verify each attestor signature; count valid ones
         uint256 validSignatures = 0;
@@ -254,10 +246,7 @@ contract SuretyCustody {
             }
         }
 
-        require(
-            validSignatures >= REQUIRED_ATTESTORS,
-            "Insufficient valid attestor signatures"
-        );
+        require(validSignatures >= REQUIRED_ATTESTORS, "Insufficient valid attestor signatures");
 
         // All checks passed — record the credit
         creditedTxHash[proof.txHash] = true;
@@ -280,13 +269,7 @@ contract SuretyCustody {
         receiptIds.push(receiptId);
         totalCredits++;
 
-        emit CreditVerified(
-            receiptId,
-            proof.txHash,
-            proof.recipient,
-            proof.amount,
-            proof.customerRef
-        );
+        emit CreditVerified(receiptId, proof.txHash, proof.recipient, proof.amount, proof.customerRef);
     }
 
     // ============ Rejection (audit trail) ============
@@ -296,12 +279,7 @@ contract SuretyCustody {
      * Does not modify state beyond the rejection counter and event.
      * Callable by anyone to log a rejection that occurred off-chain.
      */
-    function recordRejection(
-        bytes32 txHash,
-        address recipient,
-        uint256 amount,
-        string calldata reason
-    ) external {
+    function recordRejection(bytes32 txHash, address recipient, uint256 amount, string calldata reason) external {
         totalRejected++;
         emit CreditRejected(txHash, recipient, amount, reason);
     }
@@ -312,16 +290,21 @@ contract SuretyCustody {
      * @notice Register a new attestor (owner only). Replaces an inactive slot
      * or adds if fewer than 3 active. ML-DSA-87 public key required.
      */
-    function registerAttestor(
-        address attestor,
-        bytes calldata pubkey
-    ) external onlyOwner whenNotPaused {
+    function registerAttestor(address attestor, bytes calldata pubkey) external onlyOwner whenNotPaused {
         require(attestor != address(0), "Zero address");
-        require(!isAttestor[attestor], "Already an attestor");
+        require(isAttestor[attestor] ? attestorActive[attestor] : true, "Already an active attestor");
         require(pubkey.length == 2592, "Invalid ML-DSA-87 public key length");
 
         // PQC key registration check
         requirePQCKey(attestor);
+
+        // If replacing an inactive attestor, update in place; otherwise append
+        if (isAttestor[attestor] && !attestorActive[attestor]) {
+            attestorPubkeys[attestor] = pubkey;
+            attestorActive[attestor] = true;
+            emit AttestorRegistered(attestor, pubkey);
+            return;
+        }
 
         attestors.push(attestor);
         isAttestor[attestor] = true;

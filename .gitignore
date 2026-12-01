@@ -17,8 +17,9 @@ broadcast/
 production/motion-graphics/surety-motion/dist/
 production/motion-graphics/surety-motion/.vite/
 
-# Go build
-go/
+# Go build artifacts (source is tracked)
+go/vendor/
+go.sum
 
 # Env files
 .env

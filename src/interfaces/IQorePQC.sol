@@ -4,11 +4,11 @@ pragma solidity ^0.8.24;
 /**
  * @title IQorePQC
  * @notice QoreChain PQC precompile interface.
- * 
+ *
  * Active on QoreChain Diana testnet (EVM chain ID 9800):
  *   - PQC Verify: 0x0000000000000000000000000000000000000a01
  *   - PQC Key Status: 0x0000000000000000000000000000000000000a02
- * 
+ *
  * NOT active on mainnet at time of writing. These addresses return empty
  * data on mainnet; guard against empty return values.
  */
@@ -18,11 +18,9 @@ interface IQorePQC {
     /// @param signature The 4627-byte ML-DSA-87 signature
     /// @param message The original message bytes
     /// @return valid True if the signature is valid
-    function pqcVerify(
-        bytes calldata pubkey,
-        bytes calldata signature,
-        bytes calldata message
-    ) external returns (bool valid);
+    function pqcVerify(bytes calldata pubkey, bytes calldata signature, bytes calldata message)
+        external
+        returns (bool valid);
 
     /// @notice Check if an account has a registered PQC public key
     /// @param account The Ethereum-style address to check

@@ -5,8 +5,8 @@ import "forge-std/Script.sol";
 import "../src/AttestorCustody.sol";
 
 /**
- * @title DeploySurety
- * @notice Deployment script for FINALITY custody contract on QoreChain Diana testnet.
+ * @title DeployAttestor
+ * @notice Deployment script for AttestorCustody contract on QoreChain Diana testnet.
  *
  * CORRECTED DEPLOYMENT PROCEDURE (per QoreChain docs):
  *
@@ -25,7 +25,7 @@ import "../src/AttestorCustody.sol";
  *    NOTE: --allowed-targets and --native-only both REFUSE contract creation
  *
  * 4. Deploy this contract:
- *    forge script script/DeploySurety.s.sol \
+ *    forge script script/DeployAttestor.s.sol:DeployAttestor \
  *      --rpc-url https://evm-testnet.qore.host \
  *      --private-key <owner_evm_private_key> \
  *      --broadcast
@@ -57,13 +57,20 @@ import "../src/AttestorCustody.sol";
  *   Total: well under 1 QOR — 100 QOR faucet claim is ample
  */
 
-contract DeploySurety is Script {
+contract DeployAttestor is Script {
     address public owner;
     address public attestor1;
     address public attestor2;
     address public attestor3;
 
+    // ML-DSA-87 public keys (2592 bytes each) loaded from QoreChain SDK output
+    bytes public attestor1Pubkey;
+    bytes public attestor2Pubkey;
+    bytes public attestor3Pubkey;
+
     function run() external {
+        vm.startBroadcast();
+
         owner = vm.envAddress("OWNER");
         attestor1 = vm.envAddress("ATTESTOR1");
         attestor2 = vm.envAddress("ATTESTOR2");
@@ -74,20 +81,23 @@ contract DeploySurety is Script {
         require(attestor2 != address(0), "Set ATTESTOR2 env var");
         require(attestor3 != address(0), "Set ATTESTOR3 env var");
 
-        // ML-DSA-87 public keys are 2592 bytes each
-        // Replace with actual registered keys from QoreChain SDK/qorechaind
-        bytes[3] memory pubkeys;
-        pubkeys[0] = new bytes(2592);
-        pubkeys[1] = new bytes(2592);
-        pubkeys[2] = new bytes(2592);
+        // Load ML-DSA-87 public keys from deploy-data.json via environment variables
+        // Each key is 2592 bytes hex-encoded (5184 hex chars)
+        attestor1Pubkey = vm.envBytes("ATTESTOR1_PUBKEY");
+        attestor2Pubkey = vm.envBytes("ATTESTOR2_PUBKEY");
+        attestor3Pubkey = vm.envBytes("ATTESTOR3_PUBKEY");
 
-        // Deploy the custody contract
-        SuretyCustody custody = new SuretyCustody(
-            [attestor1, attestor2, attestor3],
-            [pubkeys[0], pubkeys[1], pubkeys[2]]
-        );
+        require(attestor1Pubkey.length == 2592, "ATTESTOR1_PUBKEY must be 2592 bytes");
+        require(attestor2Pubkey.length == 2592, "ATTESTOR2_PUBKEY must be 2592 bytes");
+        require(attestor3Pubkey.length == 2592, "ATTESTOR3_PUBKEY must be 2592 bytes");
 
-        console.log("Deployed SuretyCustody at:", address(custody));
+        // Deploy the custody contract with real PQC public keys
+        AttestorCustody custody =
+            new AttestorCustody([attestor1, attestor2, attestor3], [attestor1Pubkey, attestor2Pubkey, attestor3Pubkey]);
+
+        vm.stopBroadcast();
+
+        console.log("Deployed AttestorCustody at:", address(custody));
         console.log("Owner:", owner);
         console.log("Attestor 1:", attestor1);
         console.log("Attestor 2:", attestor2);
@@ -96,7 +106,9 @@ contract DeploySurety is Script {
         console.log("");
         console.log("POST-DEPLOYMENT STEPS:");
         console.log("1. Close broad EVM window: qorechaind tx pqc close-evm-window --from owner");
-        console.log("2. Open restricted window: qorechaind tx pqc open-evm-window 7200 20 1000qor --from owner --allowed-targets <contract_addr>");
+        console.log(
+            "2. Open restricted window: qorechaind tx pqc open-evm-window 7200 20 1000qor --from owner --allowed-targets <contract_addr>"
+        );
         console.log("3. Register attestor pubkeys via registerAttestor()");
         console.log("4. Verify on explore.qore.network (testnet)");
     }
